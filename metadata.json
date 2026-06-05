@@ -1,0 +1,8 @@
+{
+  "name": "MozDrive",
+  "description": "Plataforma de ensino do Código da Estrada e utilitários cívicos para condutores em Moçambique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role assertions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "province": { "type": "string" },
+        "drivingLicense": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "studyStreakCount": { "type": "integer" },
+        "lastStudyDate": { "type": "string" }
+      },
+      "required": ["id", "name", "province", "email", "role", "createdAt"]
+    },
+    "RadarAlert": {
+      "title": "RadarAlert",
+      "description": "Public road hazard alerting entity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "province": { "type": "string" },
+        "type": { "type": "string", "enum": ["chuva", "inundacao", "buraco", "sinistro"] },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "createdAt": { "type": "string" },
+        "userEmail": { "type": "string" }
+      },
+      "required": ["id", "province", "type", "description", "severity", "createdAt", "userEmail"]
+    },
+    "DocumentExpiry": {
+      "title": "DocumentExpiry",
+      "description": "Personal driving document expiration model",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "notified30": { "type": "boolean" },
+        "notified7": { "type": "boolean" }
+      },
+      "required": ["id", "userId", "title", "type", "expiryDate", "notified30", "notified7"]
+    },
+    "AccessLog": {
+      "title": "AccessLog",
+      "description": "Firebase system access dynamic audit log",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "userAgent": { "type": "string" }
+      },
+      "required": ["id", "userEmail", "action", "timestamp", "ipAddress", "userAgent"]
+    },
+    "LessonConfig": {
+      "title": "LessonConfig",
+      "description": "Custom dynamic configurations for driving school lessons",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "videoUrl": { "type": "string" },
+        "customKey": { "type": "string" },
+        "customValue": { "type": "string" }
+      },
+      "required": ["id", "videoUrl"]
+    },
+    "Multa": {
+      "title": "Multa",
+      "description": "Traffic infractions and their official fines in Mozambican Meticais",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "nome": { "type": "string" },
+        "nome_da_infracao": { "type": "string" },
+        "preco": { "type": "integer" },
+        "preco_meticais": { "type": "integer" },
+        "grupo": { "type": "string" },
+        "grupo_categoria": { "type": "string" },
+        "descricao": { "type": "string" }
+      },
+      "required": ["id", "nome", "preco", "grupo"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user configurations"
+    },
+    "/radar_alerts/{alertId}": {
+      "schema": "RadarAlert",
+      "description": "Public community alert hazard warnings"
+    },
+    "/document_expiries/{docId}": {
+      "schema": "DocumentExpiry",
+      "description": "Document expirations checked by users"
+    },
+    "/access_logs/{logId}": {
+      "schema": "AccessLog",
+      "description": "Global security log entries"
+    },
+    "/lesson_configs/{lessonId}": {
+      "schema": "LessonConfig",
+      "description": "Lesson-specified custom overriding video links"
+    },
+    "/multas/{multaId}": {
+      "schema": "Multa",
+      "description": "Database of official traffic infractions and fine prices"
+    }
+  }
+}

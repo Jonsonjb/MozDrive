@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened global reusable helpers ---
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'admin';
+    }
+
+    function isOperator() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (getUserData().role == 'operator' || getUserData().role == 'admin');
+    }
+
+    // --- Entity Specific Validation Blueprints ---
+    function isValidUser(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.province is string && data.province.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.role is string && (data.role == 'user' || data.role == 'operator' || data.role == 'admin') &&
+             data.createdAt is string &&
+             (!('studyStreakCount' in data) || (data.studyStreakCount is int && data.studyStreakCount >= 0)) &&
+             (!('lastStudyDate' in data) || (data.lastStudyDate is string && data.lastStudyDate.size() <= 30));
+    }
+
+    function isValidRadarAlert(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.province is string && data.province.size() <= 100 &&
+             data.type is string && (data.type == 'chuva' || data.type == 'inundacao' || data.type == 'buraco' || data.type == 'sinistro') &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.severity is string && (data.severity == 'low' || data.severity == 'medium' || data.severity == 'high') &&
+             data.createdAt is string &&
+             data.userEmail is string && data.userEmail.size() <= 100;
+    }
+
+    function isValidDocumentExpiry(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userId is string && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() <= 100 &&
+             data.type is string && data.type.size() <= 50 &&
+             data.expiryDate is string && data.expiryDate.size() <= 20 &&
+             data.notified30 is bool &&
+             data.notified7 is bool;
+    }
+
+    function isValidAccessLog(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 100 &&
+             data.action is string && data.action.size() <= 150 &&
+             data.timestamp is string &&
+             data.ipAddress is string && data.ipAddress.size() <= 60 &&
+             data.userAgent is string && data.userAgent.size() <= 300;
+    }
+
+    function isValidLessonConfig(data) {
+      return data.id is int &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 600));
+    }
+
+    function isValidMulta(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.nome is string && data.nome.size() <= 200 &&
+             data.preco is int && data.preco >= 0 &&
+             data.grupo is string && data.grupo.size() <= 50 &&
+             (!('nome_da_infracao' in data) || (data.nome_da_infracao is string && data.nome_da_infracao.size() <= 200)) &&
+             (!('preco_meticais' in data) || (data.preco_meticais is int && data.preco_meticais >= 0)) &&
+             (!('grupo_categoria' in data) || (data.grupo_categoria is string && data.grupo_categoria.size() <= 50)) &&
+             (!('descricao' in data) || (data.descricao is string && data.descricao.size() <= 1000));
+    }
+
+    // --- Collections Routing Rules ---
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming()) && (incoming().role == existing().role || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // 2. Radar Alerts Collection (Hazard listings map)
+    match /radar_alerts/{alertId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidRadarAlert(incoming());
+      allow update, delete: if isOperator() || isAdmin();
+    }
+
+    // 3. Document Expiries
+    match /document_expiries/{docId} {
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidDocumentExpiry(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().userId == request.auth.uid && isValidDocumentExpiry(incoming());
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 4. Access Logs (Audit Trail)
+    match /access_logs/{logId} {
+      allow read: if isOperator() || isAdmin();
+      allow create: if isSignedIn() && isValidAccessLog(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    // 5. Lesson Configs
+    match /lesson_configs/{lessonId} {
+      allow read: if true;
+      allow create, update: if (isOperator() || isAdmin()) && isValidLessonConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // 6. Multas (Traffic infractions and charges database)
+    match /multas/{multaId} {
+      allow read: if true;
+      allow create, update: if (isOperator() || isAdmin()) && isValidMulta(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}

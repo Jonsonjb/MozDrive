@@ -1,0 +1,23 @@
+{
+  "short_name": "KayaCartasMoz",
+  "name": "KayaCartasMoz - Cockpit de Trânsito",
+  "description": "Aplicativo nativo de trânsito móvel, simulado de exames e legislação de Moçambique",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/color/192/car--v1.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://img.icons8.com/color/512/car--v1.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0B132B",
+  "theme_color": "#00D4B2",
+  "display": "standalone",
+  "scope": "/",
+  "orientation": "portrait"
+}
